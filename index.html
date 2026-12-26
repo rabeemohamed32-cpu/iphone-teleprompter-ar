@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ملقن الآيفون" />
+  <title>ملقن الآيفون — تليبرومبتر الكاميرا</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Camera studio monitor keeps a real dark viewfinder surface */
+    .studio-monitor {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 48%),
+        linear-gradient(180deg, #111318 0%, #090a0d 100%);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .studio-monitor-light-bg {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.03), transparent 48%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+    }
+
+    .prompter-mask {
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.92) 16%,
+        #000 32%,
+        #000 72%,
+        rgba(0, 0, 0, 0.85) 86%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.92) 16%,
+        #000 32%,
+        #000 72%,
+        rgba(0, 0, 0, 0.85) 86%,
+        transparent 100%
+      );
+    }
+
+    .prompter-scroll-track {
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .mirror-x {
+      transform: scaleX(-1);
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.88); }
+    }
+
+    .rec-dot {
+      animation: recPulse 1.15s ease-in-out infinite;
+    }
+
+    @keyframes countPop {
+      0% { transform: scale(0.65); opacity: 0; }
+      25% { transform: scale(1.06); opacity: 1; }
+      80% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.15); opacity: 0; }
+    }
+
+    .countdown-pop {
+      animation: countPop 0.95s ease-out forwards;
+    }
+
+    /* Smooth custom range inputs */
+    input[type="range"] {
+      height: 6px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Hide scrollbars on horizontal pill strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+  <style>
+    :root {
+      --background: #f5f7fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b0d12;
+        --card: #141820;
+        --border: #262c38;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #38bdf8;
+        --primary-foreground: #082f49;
+        --secondary: #1e2532;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+      }
+    }
+  </style>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0d12" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-tight truncate">ملقن الآيفون</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">تليبرومبتر عربي يقرأ معاك قدام العدسة</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Actions -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
+        <nav role="tablist" aria-label="وضع التشغيل" class="inline-flex p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] shrink-0">
+          <button id="tab-camera" role="tab" aria-selected="true" data-mode="camera"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]">
+            الكاميرا
+          </button>
+          <button id="tab-pip" role="tab" aria-selected="false" data-mode="pip"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            نافذة عائمة
+          </button>
+          <button id="tab-read" role="tab" aria-selected="false" data-mode="read"
+            class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            قراءة فقط
+          </button>
+        </nav>
+
+        <button id="btn-export-html" type="button" title="تحميل التطبيق كملف HTML مستقل"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors whitespace-nowrap shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="hidden sm:inline">تحميل للآيفون</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Notice Banner (dynamic) -->
+    <div id="status-banner" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 text-xs flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--warning)] shrink-0"></span>
+        <span id="status-text" class="text-[var(--foreground)] leading-relaxed"></span>
+      </div>
+      <button id="status-dismiss" type="button" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0 px-1" aria-label="إغلاق">✕</button>
+    </div>
+
+    <!-- Main Stage Container -->
+    <main class="space-y-4">
+
+      <!-- Camera & Read Mode Stage -->
+      <section id="stage-section" class="space-y-2.5">
+        <div id="studio-monitor" class="studio-monitor rounded-2xl border border-[var(--border)] w-full h-[460px] sm:h-[520px] shadow-sm">
+
+          <!-- Live Camera Feed -->
+          <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+
+          <!-- Simulated Camera Placeholder (shown when camera isn't active yet) -->
+          <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-end pb-24 px-6 text-center pointer-events-none">
+            <div class="space-y-2 max-w-xs opacity-75">
+              <div id="sim-lens-ring" class="w-12 h-12 mx-auto rounded-full border border-white/20 flex items-center justify-center bg-white/5">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+              </div>
+              <p class="text-xs text-white/70 leading-relaxed" id="placeholder-caption">
+                اضغط <strong class="text-white">تشغيل الكاميرا</strong> لفتح كاميرا الآيفون، أو جرّب التمرير فورًا على الخلفية الداكنة.
+              </p>
+            </div>
+          </div>
+
+          <!-- Top iPhone Dynamic Island / Camera Lens Guide -->
+          <div id="lens-guide" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-white/15 backdrop-blur-md pointer-events-none transition-opacity">
+            <span class="w-2 h-2 rounded-full bg-sky-400/90 shadow-sm"></span>
+            <span class="text-xs font-medium text-white/90 whitespace-nowrap">العدسة هنا ↑</span>
+          </div>
+
+          <!-- Recording Status Pill -->
+          <div id="rec-badge" class="hidden absolute top-2.5 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-red-500/40 backdrop-blur-md">
+            <span class="w-2 h-2 rounded-full bg-red-500 rec-dot"></span>
+            <span id="rec-timer" class="text-xs font-mono font-semibold text-white tabular-nums">00:00</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="absolute top-0 left-0 right-0 h-1 bg-white/10 z-30 pointer-events-none">
+            <div id="progress-bar" class="h-full bg-sky-400 transition-none" style="width: 0%"></div>
+          </div>
+
+          <!-- Adjustable Teleprompter Overlay Box (hugs right below the lens!) -->
+          <div id="prompter-box"
+            class="absolute top-11 left-1/2 -translate-x-1/2 z-20 rounded-2xl overflow-hidden transition-[width,height] duration-150 cursor-grab active:cursor-grabbing"
+            style="width: 82%; height: 52%; background-color: rgba(10, 12, 16, 0.72);">
+
+            <!-- Highlighted Reading Guide Band -->
+            <div id="reading-band"
+              class="absolute left-0 right-0 z-10 pointer-events-none border-y border-sky-400/45 bg-sky-400/10"
+              style="top: 28%; height: 58px;">
+              <div class="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-sky-400"></div>
+              <div class="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-sky-400"></div>
+            </div>
+
+            <!-- Mirror Wrapper -->
+            <div id="mirror-wrapper" class="w-full h-full prompter-mask relative overflow-hidden">
+              <div id="scroll-track" class="prompter-scroll-track px-4 sm:px-6 text-center">
+                <div id="top-spacer" style="height: 110px;"></div>
+                <div id="prompter-text" class="font-semibold tracking-normal leading-[1.7] whitespace-pre-wrap break-words text-white" style="font-size: 28px;"></div>
+                <div id="bottom-spacer" style="height: 220px;"></div>
+              </div>
+            </div>
+
+            <!-- Drag hint pill (fades once user plays) -->
+            <div id="drag-hint" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs px-2.5 py-0.5 rounded-full bg-black/50 text-white/70 pointer-events-none whitespace-nowrap">
+              اسحب لتقديم أو ترجيع النص
+            </div>
+          </div>
+
+          <!-- Countdown Overlay -->
+          <div id="countdown-overlay" class="hidden absolute inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-sm pointer-events-none">
+            <span id="countdown-num" class="text-7xl sm:text-8xl font-bold text-white tabular-nums">3</span>
+          </div>
+
+          <!-- Bottom Studio Transport Bar -->
+          <div class="absolute bottom-3 left-3 right-3 z-30 flex items-center justify-between gap-2">
+            <!-- Left cluster: Reset + Camera controls -->
+            <div class="flex items-center gap-1.5">
+              <button id="btn-reset" type="button" title="إرجاع النص للبداية"
+                class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md flex items-center justify-center transition active:scale-95">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+              </button>
+
+              <button id="btn-camera-toggle" type="button" title="تشغيل أو إيقاف الكاميرا"
+                class="camera-only h-10 px-3 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-xs font-semibold transition active:scale-95 whitespace-nowrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+                  <rect x="2" y="6" width="14" height="12" rx="2"/>
+                </svg>
+                <span id="camera-toggle-label">تشغيل الكاميرا</span>
+              </button>
+
+              <button id="btn-flip-camera" type="button" title="تبديل الكاميرا الأمامية والخلفية"
+                class="camera-only hidden w-10 h-10 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md flex items-center justify-center transition active:scale-95">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+                  <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="m18 22-3-3 3-3"/>
+                  <path d="m6 2 3 3-3 3"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Center cluster: Play/Pause & Record Shutter -->
+            <div class="flex items-center gap-2.5">
+              <button id="btn-play" type="button" title="تشغيل أو إيقاف النص (Space)"
+                class="h-11 px-4 rounded-full bg-white text-neutral-900 hover:bg-neutral-100 shadow-lg inline-flex items-center gap-1.5 text-xs font-bold transition active:scale-95 whitespace-nowrap">
+                <svg id="play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"/>
+                </svg>
+                <svg id="pause-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" class="hidden" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+                <span id="play-label">ابدأ القراءة</span>
+              </button>
+
+              <button id="btn-record" type="button" title="تسجيل فيديو"
+                class="camera-only w-12 h-12 rounded-full border-2 border-white bg-black/40 flex items-center justify-center shadow-lg transition active:scale-95">
+                <span id="record-inner" class="w-8 h-8 rounded-full bg-red-500 transition-all duration-150"></span>
+              </button>
+            </div>
+
+            <!-- Right cluster: Quick Speed Pill + PiP popout -->
+            <div class="flex items-center gap-1.5">
+              <button id="btn-quick-slower" type="button" title="تبطيء"
+                class="hidden sm:flex w-8 h-8 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md items-center justify-center text-sm font-bold">−</button>
+              <span id="hud-speed" class="px-2.5 py-1.5 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-xs font-mono font-semibold text-white tabular-nums whitespace-nowrap">2.2x</span>
+              <button id="btn-quick-faster" type="button" title="تسريع"
+                class="hidden sm:flex w-8 h-8 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md items-center justify-center text-sm font-bold">+</button>
+
+              <button id="btn-quick-pip" type="button" title="فتح نافذة عائمة (PiP)"
+                class="w-10 h-10 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md flex items-center justify-center transition active:scale-95">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2"/>
+                  <rect x="12" y="11" width="8" height="7" rx="1" fill="currentColor" fill-opacity="0.35"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recorded Takes Gallery (shows after recording) -->
+        <div id="takes-card" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">الفيديوهات المسجلة</h2>
+            <span id="takes-count" class="text-xs text-[var(--muted-foreground)] tabular-nums">0 فيديو</span>
+          </div>
+          <div id="takes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- Floating PiP Mode Section -->
+      <section id="pip-section" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold">النافذة العائمة فوق كاميرا الآيفون (Picture-in-Picture)</h2>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              بتحوّل النص العربي لفيديو عائم صغير تقدر تسحبه فوق <strong>تطبيق الكاميرا الأصلي</strong> أو <strong>TikTok</strong> أو <strong>Instagram</strong> وأنت بتصور!
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="pip-play-btn" type="button"
+              class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--secondary)] transition">
+              تشغيل / إيقاف النص
+            </button>
+            <button id="btn-launch-pip" type="button"
+              class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition inline-flex items-center gap-1.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <rect x="12" y="11" width="8" height="7" rx="1" fill="currentColor" fill-opacity="0.35"/>
+              </svg>
+              افتح النافذة العائمة
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl overflow-hidden border border-[var(--border)] bg-black max-w-xl mx-auto">
+          <canvas id="pip-canvas" width="720" height="405" class="w-full h-auto block"></canvas>
+          <video id="pip-video" playsinline muted autoplay class="absolute w-px h-px opacity-0 pointer-events-none"></video>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold">1. شغّل النص وافتح PiP</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اضبط السرعة والحجم من تحت، واضغط زر <strong>افتح النافذة العائمة</strong>.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold">2. افتح تطبيق الكاميرا</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اطلع من المتصفح وافتح الكاميرا أو تيك توك — النافذة هتفضل عايمة فوق الشاشة.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
+            <p class="font-bold">3. حرّكها تحت العدسة</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اسحب النافذة لأعلى منتصف الشاشة قريب من كاميرا الآيفون الأمامية.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editor & Controls Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Script Editor Card -->
+        <section class="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <label for="script-select" class="text-sm font-bold whitespace-nowrap">السكريبت</label>
+              <select id="script-select"
+                class="max-w-[190px] sm:max-w-[230px] rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-[var(--primary)]">
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-new-script" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-semibold transition">
+                + جديد
+              </button>
+              <button id="btn-rename-script" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-semibold transition">
+                تسمية
+              </button>
+              <button id="btn-delete-script" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-semibold text-[var(--error)] transition">
+                حذف
+              </button>
+            </div>
+          </div>
+
+          <textarea id="script-input" rows="8" dir="rtl"
+            placeholder="اكتب أو الصق الكلام اللي عايز تقرأه هنا..."
+            class="w-full flex-1 min-h-[190px] rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] p-3.5 text-sm leading-[1.8] resize-y outline-none focus:ring-2 focus:ring-[var(--primary)] placeholder:text-[var(--placeholder)]"></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+            <div class="flex items-center gap-3 tabular-nums">
+              <span id="stat-words">0 كلمة</span>
+              <span>•</span>
+              <span id="stat-chars">0 حرف</span>
+              <span>•</span>
+              <span id="stat-duration">الوقت المتوقع: 0 ث</span>
+            </div>
+            <span class="text-xs">الحفظ تلقائي ✓</span>
+          </div>
+        </section>
+
+        <!-- Tuning Controls Card -->
+        <section class="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold">إعدادات القراءة والعرض</h2>
+            <button id="btn-reset-settings" type="button"
+              class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline underline-offset-2">
+              الافتراضي
+            </button>
+          </div>
+
+          <div class="space-y-3.5">
+            <!-- Speed -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-speed" class="font-medium text-[var(--muted-foreground)]">سرعة التمرير</label>
+                <span id="val-speed" class="font-mono font-semibold tabular-nums">2.2x</span>
+              </div>
+              <input id="ctrl-speed" type="range" min="0.4" max="7.0" step="0.1" value="2.2" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <!-- Font Size -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-font" class="font-medium text-[var(--muted-foreground)]">حجم الخط</label>
+                <span id="val-font" class="font-mono font-semibold tabular-nums">28px</span>
+              </div>
+              <input id="ctrl-font" type="range" min="18" max="54" step="1" value="28" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <!-- Width -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-width" class="font-medium text-[var(--muted-foreground)]">عرض النص (قرّبه للعدسة)</label>
+                <span id="val-width" class="font-mono font-semibold tabular-nums">82%</span>
+              </div>
+              <input id="ctrl-width" type="range" min="45" max="100" step="1" value="82" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <!-- Opacity -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-opacity" class="font-medium text-[var(--muted-foreground)]">شفافية الخلفية</label>
+                <span id="val-opacity" class="font-mono font-semibold tabular-nums">72%</span>
+              </div>
+              <input id="ctrl-opacity" type="range" min="0" max="95" step="5" value="72" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <!-- Height -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="ctrl-height" class="font-medium text-[var(--muted-foreground)]">ارتفاع مربع النص</label>
+                <span id="val-height" class="font-mono font-semibold tabular-nums">52%</span>
+              </div>
+              <input id="ctrl-height" type="range" min="25" max="80" step="1" value="52" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+
+          <!-- Toggle Grid -->
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-countdown" type="checkbox" checked class="accent-[var(--primary)] rounded" />
+              <span>عدّاد 3 ثواني</span>
+            </label>
+
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-band" type="checkbox" checked class="accent-[var(--primary)] rounded" />
+              <span>خط القراءة</span>
+            </label>
+
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-mirror" type="checkbox" class="accent-[var(--primary)] rounded" />
+              <span>وضع المرآة</span>
+            </label>
+
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-lens" type="checkbox" checked class="accent-[var(--primary)] rounded" />
+              <span>مؤشر العدسة</span>
+            </label>
+
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-mute" type="checkbox" class="accent-[var(--primary)] rounded" />
+              <span>كتم الميكروفون</span>
+            </label>
+
+            <label class="flex items-center gap-2 p-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+              <input id="tog-light-text" type="checkbox" class="accent-[var(--primary)] rounded" />
+              <span>خلفية فاتحة للنص</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- Practical iPhone Tip Footer -->
+      <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1 text-xs">
+          <p class="font-bold text-[var(--foreground)]">إزاي تثبّته كتطبيق على الآيفون؟</p>
+          <p class="text-[var(--muted-foreground)] leading-relaxed">
+            افتح الرابط ده من متصفح <strong>Safari</strong> على الآيفون، وبعدين اضغط زر <strong>المشاركة (Share)</strong> ← اختار <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>، وهيظهرلك بأيقونته ويفتح بملء الشاشة مع الكاميرا والنافذة العائمة.
+          </p>
+        </div>
+        <button id="btn-export-html-2" type="button"
+          class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold whitespace-nowrap shrink-0 hover:opacity-90 transition">
+          تحميل ملف التطبيق (.html)
+        </button>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_SCRIPTS_KEY = 'iphone_prompter_scripts_v1';
+      const STORAGE_SETTINGS_KEY = 'iphone_prompter_settings_v1';
+
+      const DEFAULT_SCRIPTS = [
+        {
+          id: 'default-1',
+          title: 'مثال فيديو ريلز',
+          body: `أهلاً بيكم في فيديو جديد!
+
+النهاردة هشارككم حركة بسيطة جدًا هتفرق في شكل فيديوهاتك على الآيفون.
+
+دايمًا خلّي الكلام في مربع ضيق وموجود تحت عدسة الكاميرا مباشرة... عشان عينك ما تتحركش يمين وشمال وأنت بتقرأ.
+
+وتاني نصيحة: اتكلم بنبرة طبيعية كأنك بتحكي لصاحبك، وما تخافش لو وقفت ثانية تاخد نفسك.
+
+لو الفيديو عجبك، اعمل لايك وتابعني عشان تشوف باقي النصايح!`
+        },
+        {
+          id: 'default-2',
+          title: 'مقدمة شرح يوتيوب',
+          body: `مساء الخير يا شباب.
+
+في الفيديو ده هنتكلم عن موضوع ناس كتير سألتني عليه الفترة اللي فاتت.
+
+هنمشي خطوة بخطوة بطريقة عملية، وفي أقل من دقيقتين هتكون جاهز تطبّق كل حاجة بنفسك.
+
+يلا نبدأ على طول!`
+        }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        speed: 2.2,
+        fontSize: 28,
+        widthPct: 82,
+        opacityPct: 72,
+        heightPct: 52,
+        countdown: true,
+        showBand: true,
+        mirror: false,
+        showLens: true,
+        muteAudio: false,
+        lightPrompter: false,
+        mode: 'camera'
+      };
+
+      // State
+      let scripts = loadScripts();
+      let activeScriptId = scripts[0].id;
+      let settings = loadSettings();
+
+      let isPlaying = false;
+      let isCountingDown = false;
+      let scrollY = 0;
+      let maxScrollY = 0;
+      let lastFrameTime = null;
+      let rafId = null;
+
+      // Camera & Recording state
+      let mediaStream = null;
+      let facingMode = 'user';
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecording = false;
+      let recStartTime = 0;
+      let recTimerInterval = null;
+      let takes = [];
+
+      // PiP canvas state
+      let pipStreamActive = false;
+      let pipWrappedLines = [];
+      let pipLineHeight = 46;
+      let pipCachedKey = '';
+
+      // DOM elements
+      const $ = (id) => document.getElementById(id);
+
+      const studioMonitor = $('studio-monitor');
+      const cameraVideo = $('camera-video');
+      const cameraPlaceholder = $('camera-placeholder');
+      const placeholderCaption = $('placeholder-caption');
+      const lensGuide = $('lens-guide');
+      const recBadge = $('rec-badge');
+      const recTimer = $('rec-timer');
+      const progressBar = $('progress-bar');
+
+      const prompterBox = $('prompter-box');
+      const readingBand = $('reading-band');
+      const mirrorWrapper = $('mirror-wrapper');
+      const scrollTrack = $('scroll-track');
+      const topSpacer = $('top-spacer');
+      const bottomSpacer = $('bottom-spacer');
+      const prompterText = $('prompter-text');
+      const dragHint = $('drag-hint');
+
+      const countdownOverlay = $('countdown-overlay');
+      const countdownNum = $('countdown-num');
+
+      const btnReset = $('btn-reset');
+      const btnPlay = $('btn-play');
+      const playIcon = $('play-icon');
+      const pauseIcon = $('pause-icon');
+      const playLabel = $('play-label');
+      const btnRecord = $('btn-record');
+      const recordInner = $('record-inner');
+      const btnCameraToggle = $('btn-camera-toggle');
+      const cameraToggleLabel = $('camera-toggle-label');
+      const btnFlipCamera = $('btn-flip-camera');
+      const hudSpeed = $('hud-speed');
+      const btnQuickSlower = $('btn-quick-slower');
+      const btnQuickFaster = $('btn-quick-faster');
+      const btnQuickPip = $('btn-quick-pip');
+
+      const stageSection = $('stage-section');
+      const pipSection = $('pip-section');
+      const pipCanvas = $('pip-canvas');
+      const pipCtx = pipCanvas.getContext('2d');
+      const pipVideo = $('pip-video');
+      const btnLaunchPip = $('btn-launch-pip');
+      const pipPlayBtn = $('pip-play-btn');
+
+      const statusBanner = $('status-banner');
+      const statusDot = $('status-dot');
+      const statusText = $('status-text');
+      const statusDismiss = $('status-dismiss');
+
+      const takesCard = $('takes-card');
+      const takesCount = $('takes-count');
+      const takesList = $('takes-list');
+
+      const scriptSelect = $('script-select');
+      const scriptInput = $('script-input');
+      const btnNewScript = $('btn-new-script');
+      const btnRenameScript = $('btn-rename-script');
+      const btnDeleteScript = $('btn-delete-script');
+      const statWords = $('stat-words');
+      const statChars = $('stat-chars');
+      const statDuration = $('stat-duration');
+
+      const ctrlSpeed = $('ctrl-speed');
+      const ctrlFont = $('ctrl-font');
+      const ctrlWidth = $('ctrl-width');
+      const ctrlOpacity = $('ctrl-opacity');
+      const ctrlHeight = $('ctrl-height');
+      const valSpeed = $('val-speed');
+      const valFont = $('val-font');
+      const valWidth = $('val-width');
+      const valOpacity = $('val-opacity');
+      const valHeight = $('val-height');
+
+      const togCountdown = $('tog-countdown');
+      const togBand = $('tog-band');
+      const togMirror = $('tog-mirror');
+      const togLens = $('tog-lens');
+      const togMute = $('tog-mute');
+      const togLightText = $('tog-light-text');
+      const btnResetSettings = $('btn-reset-settings');
+
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      const cameraOnlyEls = document.querySelectorAll('.camera-only');
+
+      // Storage Helpers
+      function loadScripts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SCRIPTS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        return DEFAULT_SCRIPTS.map((s) => ({ ...s }));
+      }
+
+      function saveScripts() {
+        try {
+          localStorage.setItem(STORAGE_SCRIPTS_KEY, JSON.stringify(scripts));
+        } catch (_) {}
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+          if (raw) {
+            return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+          }
+        } catch (_) {}
+        return { ...DEFAULT_SETTINGS };
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+        } catch (_) {}
+      }
+
+      function getActiveScript() {
+        return scripts.find((s) => s.id === activeScriptId) || scripts[0];
+      }
+
+      function showNotice(msg, tone = 'warning') {
+        statusText.textContent = msg;
+        statusDot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+          tone === 'error'
+            ? 'bg-[var(--error)]'
+            : tone === 'success'
+              ? 'bg-[var(--success)]'
+              : 'bg-[var(--warning)]'
+        );
+        statusBanner.classList.remove('hidden');
+      }
+
+      function hideNotice() {
+        statusBanner.classList.add('hidden');
+      }
+
+      // Render script dropdown & textarea
+      function renderScriptSelect() {
+        scriptSelect.innerHTML = '';
+        scripts.forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.title;
+          if (s.id === activeScriptId) opt.selected = true;
+          scriptSelect.appendChild(opt);
+        });
+      }
+
+      function syncScriptToUI() {
+        const current = getActiveScript();
+        scriptInput.value = current.body;
+        prompterText.textContent = current.body.trim() || 'اكتب النص في المربع تحت عشان يظهر هنا.';
+        pipCachedKey = '';
+        recalcMetrics();
+        updateStats();
+        drawPipCanvas();
+      }
+
+      function updateStats() {
+        const text = scriptInput.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        const chars = text.length;
+        // Approximate scrolling reading speed in words/sec based on pixels/sec & line density
+        const estSeconds = words === 0 ? 0 : Math.max(1, Math.round(words / (1.35 * (settings.speed / 2.2))));
+        const mins = Math.floor(estSeconds / 60);
+        const secs = estSeconds % 60;
+        statWords.textContent = `${words} كلمة`;
+        statChars.textContent = `${chars} حرف`;
+        statDuration.textContent = mins > 0
+          ? `الوقت المتوقع: ${mins} د و ${secs} ث`
+          : `الوقت المتوقع: ${secs} ث`;
+      }
+
+      function recalcMetrics() {
+        const boxH = prompterBox.clientHeight || 240;
+        const bandTop = Math.round(boxH * 0.25);
+        const bandH = Math.max(48, Math.round(settings.fontSize * 1.9));
+        readingBand.style.top = bandTop + 'px';
+        readingBand.style.height = bandH + 'px';
+        topSpacer.style.height = (bandTop + 8) + 'px';
+        bottomSpacer.style.height = Math.max(120, Math.round(boxH * 0.72)) + 'px';
+
+        const trackH = scrollTrack.scrollHeight;
+        maxScrollY = Math.max(0, trackH - boxH);
+        if (scrollY > maxScrollY) scrollY = maxScrollY;
+        applyScrollTransform();
+      }
+
+      function applyScrollTransform() {
+        scrollTrack.style.transform = `translate3d(0, ${-scrollY}px, 0)`;
+        const pct = maxScrollY > 0 ? Math.min(100, Math.max(0, (scrollY / maxScrollY) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + '%';
+      }
+
+      function applySettingsToUI() {
+        ctrlSpeed.value = settings.speed;
+        ctrlFont.value = settings.fontSize;
+        ctrlWidth.value = settings.widthPct;
+        ctrlOpacity.value = settings.opacityPct;
+        ctrlHeight.value = settings.heightPct;
+
+        valSpeed.textContent = Number(settings.speed).toFixed(1) + 'x';
+        hudSpeed.textContent = Number(settings.speed).toFixed(1) + 'x';
+        valFont.textContent = settings.fontSize + 'px';
+        valWidth.textContent = settings.widthPct + '%';
+        valOpacity.textContent = settings.opacityPct + '%';
+        valHeight.textContent = settings.heightPct + '%';
+
+        togCountdown.checked = settings.countdown;
+        togBand.checked = settings.showBand;
+        togMirror.checked = settings.mirror;
+        togLens.checked = settings.showLens;
+        togMute.checked = settings.muteAudio;
+        togLightText.checked = settings.lightPrompter;
+
+        prompterText.style.fontSize = settings.fontSize + 'px';
+        prompterBox.style.width = settings.widthPct + '%';
+
+        const isReadMode = settings.mode === 'read';
+        prompterBox.style.height = isReadMode ? 'calc(100% - 110px)' : settings.heightPct + '%';
+
+        const alpha = (settings.opacityPct / 100).toFixed(2);
+        if (settings.lightPrompter) {
+          prompterBox.style.backgroundColor = `rgba(255, 255, 255, ${isReadMode ? 1 : alpha})`;
+          prompterText.classList.remove('text-white');
+          prompterText.classList.add('text-neutral-900');
+          studioMonitor.classList.toggle('studio-monitor-light-bg', isReadMode);
+        } else {
+          prompterBox.style.backgroundColor = `rgba(10, 12, 16, ${isReadMode ? 0.96 : alpha})`;
+          prompterText.classList.add('text-white');
+          prompterText.classList.remove('text-neutral-900');
+          studioMonitor.classList.remove('studio-monitor-light-bg');
+        }
+
+        readingBand.classList.toggle('hidden', !settings.showBand);
+        lensGuide.classList.toggle('hidden', !settings.showLens);
+        mirrorWrapper.classList.toggle('mirror-x', settings.mirror);
+
+        // Mode tabs
+        modeBtns.forEach((btn) => {
+          const active = btn.dataset.mode === settings.mode;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ' + (
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          );
+        });
+
+        if (settings.mode === 'pip') {
+          stageSection.classList.add('hidden');
+          pipSection.classList.remove('hidden');
+          pipCachedKey = '';
+          drawPipCanvas();
+        } else {
+          pipSection.classList.add('hidden');
+          stageSection.classList.remove('hidden');
+        }
+
+        cameraOnlyEls.forEach((el) => {
+          if (settings.mode === 'read') {
+            el.classList.add('hidden');
+          } else {
+            if (el === btnFlipCamera) {
+              el.classList.toggle('hidden', !mediaStream);
+            } else {
+              el.classList.remove('hidden');
+            }
+          }
+        });
+
+        cameraPlaceholder.classList.toggle('hidden', settings.mode === 'read' || !!mediaStream);
+
+        pipCachedKey = '';
+        updateStats();
+        requestAnimationFrame(recalcMetrics);
+      }
+
+      // Playback Loop
+      function startPlayImmediate() {
+        if (settings.mode === 'pip') {
+          const totalPipH = Math.max(1, pipWrappedLines.length * pipLineHeight);
+          if (scrollY >= totalPipH + 135) {
+            scrollY = 0;
+            drawPipCanvas();
+          }
+        } else if (maxScrollY > 0 && scrollY >= maxScrollY - 2) {
+          scrollY = 0;
+          applyScrollTransform();
+        }
+        isPlaying = true;
+        dragHint.classList.add('hidden');
+        lastFrameTime = null;
+        updatePlayButtons();
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlay() {
+        isPlaying = false;
+        isCountingDown = false;
+        countdownOverlay.classList.add('hidden');
+        lastFrameTime = null;
+        updatePlayButtons();
+      }
+
+      function updatePlayButtons() {
+        playIcon.classList.toggle('hidden', isPlaying);
+        pauseIcon.classList.toggle('hidden', !isPlaying);
+        playLabel.textContent = isPlaying ? 'إيقاف' : 'ابدأ القراءة';
+        pipPlayBtn.textContent = isPlaying ? 'إيقاف النص' : 'تشغيل النص';
+      }
+
+      function runCountdown(onDone) {
+        if (!settings.countdown) {
+          onDone();
+          return;
+        }
+        isCountingDown = true;
+        countdownOverlay.classList.remove('hidden');
+        let n = 3;
+        const step = () => {
+          if (!isCountingDown) return;
+          if (n <= 0) {
+            isCountingDown = false;
+            countdownOverlay.classList.add('hidden');
+            onDone();
+            return;
+          }
+          countdownNum.textContent = String(n);
+          countdownNum.classList.remove('countdown-pop');
+          void countdownNum.offsetWidth;
+          countdownNum.classList.add('countdown-pop');
+          n -= 1;
+          setTimeout(step, 950);
+        };
+        step();
+      }
+
+      function togglePlay() {
+        if (isCountingDown) {
+          pausePlay();
+          return;
+        }
+        if (isPlaying) {
+          pausePlay();
+        } else {
+          runCountdown(() => startPlayImmediate());
+        }
+      }
+
+      function resetScroll() {
+        pausePlay();
+        scrollY = 0;
+        applyScrollTransform();
+        drawPipCanvas();
+      }
+
+      function tick(now) {
+        if (!isPlaying) {
+          rafId = null;
+          return;
+        }
+        if (lastFrameTime === null) lastFrameTime = now;
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        // Smooth speed curve: speed=2.2 => ~50 px/s
+        const pxPerSec = settings.speed * 23;
+        scrollY += pxPerSec * dt;
+
+        if (settings.mode === 'pip') {
+          const totalPipH = Math.max(1, pipWrappedLines.length * pipLineHeight);
+          if (scrollY >= totalPipH + 140) {
+            scrollY = totalPipH + 140;
+            pausePlay();
+          }
+          drawPipCanvas();
+        } else {
+          if (scrollY >= maxScrollY && maxScrollY > 0) {
+            scrollY = maxScrollY;
+            applyScrollTransform();
+            pausePlay();
+            return;
+          }
+          applyScrollTransform();
+          // Keep PiP canvas updated if PiP window is open while using another tab
+          if (pipStreamActive) drawPipCanvas();
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      // Touch / Mouse Drag Scrolling on Prompter
+      let isDragging = false;
+      let dragStartY = 0;
+      let dragStartScroll = 0;
+
+      prompterBox.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        isDragging = true;
+        dragStartY = e.clientY;
+        dragStartScroll = scrollY;
+        prompterBox.setPointerCapture(e.pointerId);
+      });
+
+      prompterBox.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dy = dragStartY - e.clientY;
+        scrollY = Math.max(0, Math.min(maxScrollY, dragStartScroll + dy));
+        applyScrollTransform();
+      });
+
+      prompterBox.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (Math.abs(e.clientY - dragStartY) < 4) {
+          // Simple tap toggles play/pause!
+          togglePlay();
+        }
+      });
+
+      prompterBox.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scrollY = Math.max(0, Math.min(maxScrollY, scrollY + e.deltaY * 0.6));
+        applyScrollTransform();
+      }, { passive: false });
+
+      // PiP Canvas Rendering (Crisp Arabic RTL!)
+      function wrapCanvasLines(ctx, text, maxWidth) {
+        const lines = [];
+        const paragraphs = text.split('\n');
+        for (const p of paragraphs) {
+          const trimmed = p.trim();
+          if (!trimmed) {
+            lines.push('');
+            continue;
+          }
+          const words = trimmed.split(/\s+/);
+          let line = '';
+          for (const word of words) {
+            const candidate = line ? `${line} ${word}` : word;
+            if (ctx.measureText(candidate).width <= maxWidth) {
+              line = candidate;
+            } else {
+              if (line) lines.push(line);
+              line = word;
+            }
+          }
+          if (line) lines.push(line);
+        }
+        return lines;
+      }
+
+      function drawPipCanvas() {
+        const w = pipCanvas.width;
+        const h = pipCanvas.height;
+        const bg = settings.lightPrompter ? '#ffffff' : '#0b0d12';
+        const fg = settings.lightPrompter ? '#111827' : '#f8fafc';
+        const fontPx = Math.max(24, Math.min(48, Math.round(settings.fontSize * 1.15)));
+        pipLineHeight = Math.round(fontPx * 1.55);
+
+        const text = (scriptInput.value || '').trim() || 'اكتب النص في المربع تحت...';
+        const key = `${text}|${fontPx}|${settings.widthPct}`;
+
+        pipCtx.save();
+        pipCtx.fillStyle = bg;
+        pipCtx.fillRect(0, 0, w, h);
+
+        // Reading band highlight
+        const bandY = Math.round(h * 0.28);
+        const bandH = Math.round(pipLineHeight * 1.12);
+        if (settings.showBand) {
+          pipCtx.fillStyle = settings.lightPrompter ? 'rgba(14, 165, 233, 0.14)' : 'rgba(56, 189, 248, 0.16)';
+          pipCtx.fillRect(0, bandY, w, bandH);
+          pipCtx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+          pipCtx.fillRect(0, bandY, w, 2);
+          pipCtx.fillRect(0, bandY + bandH - 2, w, 2);
+        }
+
+        // Text setup
+        pipCtx.font = `600 ${fontPx}px -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Geeza Pro", Tahoma, Arial, sans-serif`;
+        pipCtx.textAlign = 'center';
+        pipCtx.textBaseline = 'middle';
+        pipCtx.direction = 'rtl';
+
+        const maxTextW = Math.round(w * (Math.max(55, settings.widthPct) / 100) - 48);
+        if (pipCachedKey !== key) {
+          pipWrappedLines = wrapCanvasLines(pipCtx, text, maxTextW);
+          pipCachedKey = key;
+        }
+
+        if (settings.mirror) {
+          pipCtx.translate(w, 0);
+          pipCtx.scale(-1, 1);
+        }
+
+        pipCtx.fillStyle = fg;
+        const startY = bandY + bandH / 2 - scrollY;
+        for (let i = 0; i < pipWrappedLines.length; i++) {
+          const y = startY + i * pipLineHeight;
+          if (y < -pipLineHeight || y > h + pipLineHeight) continue;
+          pipCtx.fillText(pipWrappedLines[i], w / 2, y);
+        }
+
+        pipCtx.restore();
+
+        // Top & bottom subtle fade gradients
+        const topGrad = pipCtx.createLinearGradient(0, 0, 0, 68);
+        topGrad.addColorStop(0, bg);
+        topGrad.addColorStop(1, settings.lightPrompter ? 'rgba(255,255,255,0)' : 'rgba(11,13,18,0)');
+        pipCtx.fillStyle = topGrad;
+        pipCtx.fillRect(0, 0, w, 68);
+
+        const botGrad = pipCtx.createLinearGradient(0, h - 72, 0, h);
+        botGrad.addColorStop(0, settings.lightPrompter ? 'rgba(255,255,255,0)' : 'rgba(11,13,18,0)');
+        botGrad.addColorStop(1, bg);
+        pipCtx.fillStyle = botGrad;
+        pipCtx.fillRect(0, h - 72, w, 72);
+      }
+
+      async function launchPiP() {
+        try {
+          drawPipCanvas();
+          if (!pipCanvas.captureStream) {
+            showNotice('المتصفح الحالي مش بيدعم تحويل النص لنافذة عائمة (PiP). افتحه من Safari على الآيفون عبر رابط HTTPS.', 'warning');
+            return;
+          }
+          const stream = pipCanvas.captureStream(30);
+          pipVideo.srcObject = stream;
+          pipStreamActive = true;
+          await pipVideo.play();
+
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          }
+
+          if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+            pipVideo.webkitSetPresentationMode('picture-in-picture');
+            showNotice('النافذة العائمة اتفتحت! افتح كاميرا الآيفون أو تيك توك دلوقتي واسحبها فوق عند العدسة.', 'success');
+          } else if (typeof pipVideo.requestPictureInPicture === 'function') {
+            await pipVideo.requestPictureInPicture();
+            showNotice('النافذة العائمة اتفتحت! تقدر تحركها قريب من العدسة أثناء التسجيل.', 'success');
+          } else {
+            showNotice('خاصية PiP مش متاحة في نافذة المعاينة دي. حمّل الملف وافتحه من Safari على الآيفون.', 'warning');
+          }
+
+          if (!isPlaying) startPlayImmediate();
+        } catch (err) {
+          showNotice('تعذّر فتح النافذة العائمة هنا (ممكن بسبب قيود المعاينة أو المتصفح). جرّبها في Safari على الآيفون.', 'warning');
+        }
+      }
+
+      pipVideo.addEventListener('leavepictureinpicture', () => {
+        pipStreamActive = false;
+      });
+      pipVideo.addEventListener('webkitpresentationmodechanged', () => {
+        if (pipVideo.webkitPresentationMode !== 'picture-in-picture') {
+          pipStreamActive = false;
+        }
+      });
+
+      // Camera API
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showNotice('الكاميرا مش متاحة في نافذة المعاينة دي أو المتصفح لا يدعمها. حمّل الملف وافتحه من Safari على الآيفون عبر HTTPS.', 'warning');
+          return false;
+        }
+        try {
+          stopCamera();
+          const constraints = {
+            video: {
+              facingMode: { ideal: facingMode },
+              width: { ideal: 1080 },
+              height: { ideal: 1920 }
+            },
+            audio: !settings.muteAudio
+          };
+          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          cameraVideo.srcObject = mediaStream;
+          cameraVideo.classList.remove('hidden');
+          // Mirror preview smoothly when using front camera
+          cameraVideo.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'none';
+          cameraPlaceholder.classList.add('hidden');
+          btnFlipCamera.classList.remove('hidden');
+          cameraToggleLabel.textContent = 'إيقاف الكاميرا';
+          hideNotice();
+          return true;
+        } catch (err) {
+          showNotice('مقدرناش نوصل للكاميرا — تأكد من السماح بصلاحية الكاميرا في المتصفح (وفي الآيفون لازم رابط HTTPS).', 'error');
+          return false;
+        }
+      }
+
+      function stopCamera() {
+        if (isRecording) stopRecording();
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+        cameraVideo.srcObject = null;
+        cameraVideo.classList.add('hidden');
+        if (settings.mode !== 'read') cameraPlaceholder.classList.remove('hidden');
+        btnFlipCamera.classList.add('hidden');
+        cameraToggleLabel.textContent = 'تشغيل الكاميرا';
+      }
+
+      async function toggleCamera() {
+        if (mediaStream) {
+          stopCamera();
+        } else {
+          await startCamera();
+        }
+      }
+
+      async function flipCamera() {
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        if (mediaStream) await startCamera();
+      }
+
+      function pickSupportedMimeType() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        const candidates = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        for (const type of candidates) {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) return type;
+        }
+        return '';
+      }
+
+      async function toggleRecording() {
+        if (isRecording) {
+          stopRecording();
+          return;
+        }
+        if (!mediaStream) {
+          const ok = await startCamera();
+          if (!ok) return;
+        }
+        if (typeof MediaRecorder === 'undefined') {
+          showNotice('المتصفح لا يدعم التسجيل المباشر. استخدم وضع النافذة العائمة (PiP) مع كاميرا الآيفون الأصلية.', 'warning');
+          return;
+        }
+
+        const startActualRec = () => {
+          recordedChunks = [];
+          const mimeType = pickSupportedMimeType();
+          try {
+            mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+          } catch (_) {
+            showNotice('تعذّر بدء تسجيل الفيديو في هذا المتصفح. جرّب النافذة العائمة فوق تطبيق الكاميرا.', 'error');
+            return;
+          }
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const blobType = mediaRecorder.mimeType || 'video/mp4';
+            const blob = new Blob(recordedChunks, { type: blobType });
+            const url = URL.createObjectURL(blob);
+            const ext = blobType.includes('mp4') ? 'mp4' : 'webm';
+            const durationText = recTimer.textContent;
+            takes.unshift({ id: Date.now(), url, blob, ext, durationText, title: getActiveScript().title });
+            renderTakes();
+          };
+
+          mediaRecorder.start(200);
+          isRecording = true;
+          recStartTime = Date.now();
+          recBadge.classList.remove('hidden');
+          recordInner.classList.remove('w-8', 'h-8', 'rounded-full');
+          recordInner.classList.add('w-5', 'h-5', 'rounded-sm');
+          updateRecTimer();
+          recTimerInterval = setInterval(updateRecTimer, 500);
+
+          // Automatically start scrolling the script when recording starts
+          scrollY = 0;
+          applyScrollTransform();
+          startPlayImmediate();
+        };
+
+        runCountdown(startActualRec);
+      }
+
+      function stopRecording() {
+        if (!isRecording) return;
+        isRecording = false;
+        pausePlay();
+        clearInterval(recTimerInterval);
+        recTimerInterval = null;
+        recBadge.classList.add('hidden');
+        recordInner.classList.add('w-8', 'h-8', 'rounded-full');
+        recordInner.classList.remove('w-5', 'h-5', 'rounded-sm');
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      }
+
+      function updateRecTimer() {
+        const secs = Math.floor((Date.now() - recStartTime) / 1000);
+        const m = String(Math.floor(secs / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        recTimer.textContent = `${m}:${s}`;
+      }
+
+      function renderTakes() {
+        if (takes.length === 0) {
+          takesCard.classList.add('hidden');
+          return;
+        }
+        takesCard.classList.remove('hidden');
+        takesCount.textContent = `${takes.length} فيديو`;
+        takesList.innerHTML = '';
+
+        takes.forEach((take) => {
+          const item = document.createElement('div');
+          item.className = 'rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden';
+
+          const video = document.createElement('video');
+          video.src = take.url;
+          video.controls = true;
+          video.playsInline = true;
+          video.className = 'w-full aspect-video bg-black object-cover';
+
+          const meta = document.createElement('div');
+          meta.className = 'p-2.5 flex items-center justify-between gap-2 text-xs';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          info.innerHTML = `<p class="font-semibold truncate"></p><p class="text-[var(--muted-foreground)] tabular-nums">${take.durationText} • .${take.ext}</p>`;
+          info.querySelector('p').textContent = take.title;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 shrink-0';
+
+          const dl = document.createElement('a');
+          dl.href = take.url;
+          dl.download = `teleprompter-${take.id}.${take.ext}`;
+          dl.textContent = 'حفظ';
+          dl.className = 'px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold';
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = 'حذف';
+          del.className = 'px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-semibold';
+          del.addEventListener('click', () => {
+            URL.revokeObjectURL(take.url);
+            takes = takes.filter((t) => t.id !== take.id);
+            renderTakes();
+          });
+
+          actions.appendChild(dl);
+          actions.appendChild(del);
+          meta.appendChild(info);
+          meta.appendChild(actions);
+          item.appendChild(video);
+          item.appendChild(meta);
+          takesList.appendChild(item);
+        });
+      }
+
+      // Export clean standalone HTML for iPhone hosting / offline use
+      function exportStandaloneHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        // Inject standalone theme variable defaults ONLY into the exported file
+        const head = clone.querySelector('head');
+        const fallbackStyle = document.createElement('style');
+        fallbackStyle.textContent = `
+          :root {
+            --background: #f5f7fa;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --foreground: #0f172a;
+            --muted-foreground: #64748b;
+            --placeholder: #94a3b8;
+            --primary: #0284c7;
+            --primary-foreground: #ffffff;
+            --secondary: #e2e8f0;
+            --success: #16a34a;
+            --warning: #d97706;
+            --error: #dc2626;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --background: #0b0d12;
+              --card: #141820;
+              --border: #262c38;
+              --foreground: #f1f5f9;
+              --muted-foreground: #94a3b8;
+              --placeholder: #64748b;
+              --primary: #38bdf8;
+              --primary-foreground: #082f49;
+              --secondary: #1e2532;
+              --success: #4ade80;
+              --warning: #fbbf24;
+              --error: #f87171;
+            }
+          }
+        `;
+        head.appendChild(fallbackStyle);
+
+        // Reset transient UI state inside clone
+        const clonedTakes = clone.querySelector('#takes-list');
+        if (clonedTakes) clonedTakes.innerHTML = '';
+        const clonedTakesCard = clone.querySelector('#takes-card');
+        if (clonedTakesCard) clonedTakesCard.classList.add('hidden');
+        const clonedBanner = clone.querySelector('#status-banner');
+        if (clonedBanner) clonedBanner.classList.add('hidden');
+        const clonedTrack = clone.querySelector('#scroll-track');
+        if (clonedTrack) clonedTrack.style.transform = 'translate3d(0, 0, 0)';
+        const clonedProgress = clone.querySelector('#progress-bar');
+        if (clonedProgress) clonedProgress.style.width = '0%';
+        const clonedCamVid = clone.querySelector('#camera-video');
+        if (clonedCamVid) clonedCamVid.classList.add('hidden');
+        const clonedPlaceholder = clone.querySelector('#camera-placeholder');
+        if (clonedPlaceholder) clonedPlaceholder.classList.remove('hidden');
+
+        const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'iphone-teleprompter-ar.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showNotice('تم تحميل الملف (iphone-teleprompter-ar.html)! ارفعه على استضافة HTTPS مجانية وافتحه من Safari على الآيفون.', 'success');
+      }
+
+      // Wire events
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settings.mode = btn.dataset.mode;
+          saveSettings();
+          applySettingsToUI();
+        });
+      });
+
+      btnPlay.addEventListener('click', togglePlay);
+      pipPlayBtn.addEventListener('click', togglePlay);
+      btnReset.addEventListener('click', resetScroll);
+      btnCameraToggle.addEventListener('click', toggleCamera);
+      btnFlipCamera.addEventListener('click', flipCamera);
+      btnRecord.addEventListener('click', toggleRecording);
+      btnQuickPip.addEventListener('click', launchPiP);
+      btnLaunchPip.addEventListener('click', launchPiP);
+      statusDismiss.addEventListener('click', hideNotice);
+      $('btn-export-html').addEventListener('click', exportStandaloneHtml);
+      $('btn-export-html-2').addEventListener('click', exportStandaloneHtml);
+
+      btnQuickSlower.addEventListener('click', () => {
+        settings.speed = Math.max(0.4, Number((settings.speed - 0.3).toFixed(1)));
+        saveSettings();
+        applySettingsToUI();
+      });
+      btnQuickFaster.addEventListener('click', () => {
+        settings.speed = Math.min(7.0, Number((settings.speed + 0.3).toFixed(1)));
+        saveSettings();
+        applySettingsToUI();
+      });
+
+      // Script CRUD
+      scriptSelect.addEventListener('change', () => {
+        activeScriptId = scriptSelect.value;
+        scrollY = 0;
+        syncScriptToUI();
+      });
+
+      scriptInput.addEventListener('input', () => {
+        const current = getActiveScript();
+        current.body = scriptInput.value;
+        prompterText.textContent = current.body.trim() || 'اكتب النص في المربع تحت عشان يظهر هنا.';
+        pipCachedKey = '';
+        saveScripts();
+        updateStats();
+        recalcMetrics();
+        if (settings.mode === 'pip' || pipStreamActive) drawPipCanvas();
+      });
+
+      btnNewScript.addEventListener('click', () => {
+        const id = 'script-' + Date.now();
+        const count = scripts.length + 1;
+        scripts.unshift({ id, title: `سكريبت ${count}`, body: '' });
+        activeScriptId = id;
+        scrollY = 0;
+        saveScripts();
+        renderScriptSelect();
+        syncScriptToUI();
+        scriptInput.focus();
+      });
+
+      btnRenameScript.addEventListener('click', () => {
+        const current = getActiveScript();
+        const next = prompt('اكتب الاسم الجديد للسكريبت:', current.title);
+        if (next && next.trim()) {
+          current.title = next.trim();
+          saveScripts();
+          renderScriptSelect();
+        }
+      });
+
+      btnDeleteScript.addEventListener('click', () => {
+        if (scripts.length <= 1) {
+          getActiveScript().body = '';
+          saveScripts();
+          syncScriptToUI();
+          return;
+        }
+        scripts = scripts.filter((s) => s.id !== activeScriptId);
+        activeScriptId = scripts[0].id;
+        scrollY = 0;
+        saveScripts();
+        renderScriptSelect();
+        syncScriptToUI();
+      });
+
+      // Sliders & toggles
+      const bindSlider = (el, key, parse = Number) => {
+        el.addEventListener('input', () => {
+          settings[key] = parse(el.value);
+          saveSettings();
+          applySettingsToUI();
+        });
+      };
+      bindSlider(ctrlSpeed, 'speed', parseFloat);
+      bindSlider(ctrlFont, 'fontSize', parseInt);
+      bindSlider(ctrlWidth, 'widthPct', parseInt);
+      bindSlider(ctrlOpacity, 'opacityPct', parseInt);
+      bindSlider(ctrlHeight, 'heightPct', parseInt);
+
+      const bindToggle = (el, key) => {
+        el.addEventListener('change', () => {
+          settings[key] = el.checked;
+          saveSettings();
+          applySettingsToUI();
+          if (key === 'muteAudio' && mediaStream) {
+            mediaStream.getAudioTracks().forEach((t) => { t.enabled = !settings.muteAudio; });
+          }
+          if (settings.mode === 'pip' || pipStreamActive) drawPipCanvas();
+        });
+      };
+      bindToggle(togCountdown, 'countdown');
+      bindToggle(togBand, 'showBand');
+      bindToggle(togMirror, 'mirror');
+      bindToggle(togLens, 'showLens');
+      bindToggle(togMute, 'muteAudio');
+      bindToggle(togLightText, 'lightPrompter');
+
+      btnResetSettings.addEventListener('click', () => {
+        settings = { ...DEFAULT_SETTINGS, mode: settings.mode };
+        saveSettings();
+        applySettingsToUI();
+      });
+
+      // Keyboard shortcuts (desktop convenience)
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === 'ArrowUp') {
+          e.preventDefault();
+          settings.speed = Math.min(7.0, Number((settings.speed + 0.2).toFixed(1)));
+          saveSettings();
+          applySettingsToUI();
+        } else if (e.code === 'ArrowDown') {
+          e.preventDefault();
+          settings.speed = Math.max(0.4, Number((settings.speed - 0.2).toFixed(1)));
+          saveSettings();
+          applySettingsToUI();
+        } else if (e.code === 'KeyR') {
+          resetScroll();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        recalcMetrics();
+        if (settings.mode === 'pip' || pipStreamActive) drawPipCanvas();
+      });
+
+      // Initial boot
+      renderScriptSelect();
+      applySettingsToUI();
+      syncScriptToUI();
+    })();
+  </script>
+</body>
+</html>
