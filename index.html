@@ -176,7 +176,7 @@
   <meta name="theme-color" content="#0b0d12" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
-  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-4">
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 sm:pt-4 pb-24 sm:pb-6 space-y-4">
 
     <!-- Header -->
     <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
@@ -423,45 +423,87 @@
       <!-- Floating PiP Mode Section -->
       <section id="pip-section" class="hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="space-y-1">
-            <h2 class="text-base font-bold">النافذة العائمة فوق كاميرا الآيفون (Picture-in-Picture)</h2>
+          <div class="space-y-1 min-w-0">
+            <h2 class="text-base font-bold leading-snug">
+              النافذة العائمة فوق كاميرا الآيفون
+              <span dir="ltr" class="whitespace-nowrap inline-block text-xs font-medium text-[var(--muted-foreground)]">(PiP)</span>
+            </h2>
             <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              بتحوّل النص العربي لفيديو عائم صغير تقدر تسحبه فوق <strong>تطبيق الكاميرا الأصلي</strong> أو <strong>TikTok</strong> أو <strong>Instagram</strong> وأنت بتصور!
+              بتحوّل النص العربي لفيديو MP4 عائم حقيقي يشتغل 100% في <strong>Safari</strong> فوق <strong>تطبيق الكاميرا الأصلي (4K)</strong> أو <strong>TikTok</strong> أو <strong>Instagram</strong>.
             </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="pip-play-btn" type="button"
-              class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--secondary)] transition">
-              تشغيل / إيقاف النص
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-build-pip-mp4" type="button"
+              class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition inline-flex items-center gap-1.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <span id="build-pip-label">تجهيز فيديو عائم (للآيفون)</span>
             </button>
             <button id="btn-launch-pip" type="button"
-              class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition inline-flex items-center gap-1.5">
+              class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs font-bold hover:bg-[var(--secondary)] transition inline-flex items-center gap-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="4" width="20" height="16" rx="2"/>
                 <rect x="12" y="11" width="8" height="7" rx="1" fill="currentColor" fill-opacity="0.35"/>
               </svg>
               افتح النافذة العائمة
             </button>
+            <button id="pip-play-btn" type="button"
+              class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--secondary)] transition">
+              معاينة التمرير
+            </button>
           </div>
         </div>
 
+        <!-- Build Progress Bar -->
+        <div id="pip-build-progress-wrap" class="hidden rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="pip-build-status" class="font-semibold">جاري تجهيز فيديو النافذة العائمة...</span>
+            <button id="btn-cancel-pip-build" type="button" class="text-[var(--error)] font-semibold hover:underline">إلغاء</button>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="pip-build-bar" class="h-full bg-[var(--primary)] transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Stale Notice -->
+        <div id="pip-stale-notice" class="hidden rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2">
+          <span>عدّلت النص أو الإعدادات — اضغط <strong>تجهيز فيديو عائم</strong> لتحديث الفيديو.</span>
+        </div>
+
+        <!-- Canvas Preview / Real MP4 Video Player -->
         <div class="rounded-2xl overflow-hidden border border-[var(--border)] bg-black max-w-xl mx-auto">
           <canvas id="pip-canvas" width="720" height="405" class="w-full h-auto block"></canvas>
-          <video id="pip-video" playsinline muted autoplay class="absolute w-px h-px opacity-0 pointer-events-none"></video>
+          <video id="pip-video" controls playsinline webkit-playsinline preload="auto" class="w-full h-auto block hidden bg-black"></video>
+        </div>
+
+        <!-- Download / Reset MP4 row (shown once MP4 is ready) -->
+        <div id="pip-ready-actions" class="hidden flex flex-wrap items-center justify-between gap-2 max-w-xl mx-auto text-xs">
+          <span id="pip-ready-meta" class="text-[var(--success)] font-semibold">الفيديو العائم جاهز — اضغط تشغيل ثم أيقونة PiP أو زر «افتح النافذة العائمة» فوق!</span>
+          <div class="flex items-center gap-2">
+            <a id="pip-download-link" href="#" download="teleprompter-floating.mp4"
+              class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:bg-[var(--secondary)] transition">
+              حفظ الفيديو
+            </a>
+            <button id="btn-pip-back-canvas" type="button"
+              class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold hover:bg-[var(--secondary)] transition">
+              العودة للمعاينة
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
-            <p class="font-bold">1. شغّل النص وافتح PiP</p>
-            <p class="text-[var(--muted-foreground)] leading-relaxed">اضبط السرعة والحجم من تحت، واضغط زر <strong>افتح النافذة العائمة</strong>.</p>
+            <p class="font-bold">1. جهّز الفيديو العائم</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اضغط <strong>تجهيز فيديو عائم (للآيفون)</strong> وانتظر ثواني بسيطة لحد ما يجهز ملف MP4 للنص.</p>
           </div>
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
-            <p class="font-bold">2. افتح تطبيق الكاميرا</p>
-            <p class="text-[var(--muted-foreground)] leading-relaxed">اطلع من المتصفح وافتح الكاميرا أو تيك توك — النافذة هتفضل عايمة فوق الشاشة.</p>
+            <p class="font-bold">2. شغّله وافتح PiP</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اضغط <strong>افتح النافذة العائمة</strong> أو اضغط أيقونة <strong>صورة داخل صورة</strong> من جوه مشغّل الفيديو نفسه.</p>
           </div>
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-1">
-            <p class="font-bold">3. حرّكها تحت العدسة</p>
-            <p class="text-[var(--muted-foreground)] leading-relaxed">اسحب النافذة لأعلى منتصف الشاشة قريب من كاميرا الآيفون الأمامية.</p>
+            <p class="font-bold">3. افتح كاميرا الآيفون</p>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">اطلع من Safari وافتح الكاميرا الأصلية 4K — اسحب النافذة فوق تحت العدسة وابدأ التصوير.</p>
           </div>
         </div>
       </section>
@@ -716,11 +758,16 @@
       let recTimerInterval = null;
       let takes = [];
 
-      // PiP canvas state
+      // PiP canvas & MP4 video state
       let pipStreamActive = false;
       let pipWrappedLines = [];
       let pipLineHeight = 46;
       let pipCachedKey = '';
+      let pipBlobUrl = null;
+      let pipBuilding = false;
+      let pipCancelRequested = false;
+      let pipBuiltKey = '';
+      let pipMediaRecorder = null;
 
       // DOM elements
       const $ = (id) => document.getElementById(id);
@@ -776,8 +823,19 @@
       const pipCanvas = $('pip-canvas');
       const pipCtx = pipCanvas.getContext('2d');
       const pipVideo = $('pip-video');
+      const btnBuildPipMp4 = $('btn-build-pip-mp4');
+      const buildPipLabel = $('build-pip-label');
       const btnLaunchPip = $('btn-launch-pip');
       const pipPlayBtn = $('pip-play-btn');
+      const pipBuildProgressWrap = $('pip-build-progress-wrap');
+      const pipBuildStatus = $('pip-build-status');
+      const btnCancelPipBuild = $('btn-cancel-pip-build');
+      const pipBuildBar = $('pip-build-bar');
+      const pipStaleNotice = $('pip-stale-notice');
+      const pipReadyActions = $('pip-ready-actions');
+      const pipReadyMeta = $('pip-ready-meta');
+      const pipDownloadLink = $('pip-download-link');
+      const btnPipBackCanvas = $('btn-pip-back-canvas');
 
       const statusBanner = $('status-banner');
       const statusDot = $('status-dot');
@@ -1270,35 +1328,224 @@
         pipCtx.fillRect(0, h - 72, w, 72);
       }
 
-      async function launchPiP() {
+      function getPipConfigKey() {
+        const text = (scriptInput.value || '').trim();
+        return `${text}|${settings.speed}|${settings.fontSize}|${settings.widthPct}|${settings.showBand}|${settings.mirror}|${settings.lightPrompter}`;
+      }
+
+      function showPipCanvasPreview() {
+        pipVideo.pause();
+        pipVideo.classList.add('hidden');
+        pipCanvas.classList.remove('hidden');
+        drawPipCanvas();
+      }
+
+      function markPipStaleIfNeeded() {
+        if (!pipBlobUrl) {
+          pipStaleNotice.classList.add('hidden');
+          return;
+        }
+        const stale = getPipConfigKey() !== pipBuiltKey;
+        pipStaleNotice.classList.toggle('hidden', !stale);
+      }
+
+      function cancelPipBuild() {
+        if (!pipBuilding) return;
+        pipCancelRequested = true;
+        if (pipMediaRecorder && pipMediaRecorder.state !== 'inactive') {
+          try { pipMediaRecorder.stop(); } catch (_) {}
+        }
+      }
+
+      function pickPipMimeType() {
+        if (typeof MediaRecorder === 'undefined') return '';
+        const candidates = [
+          'video/mp4;codecs=avc1.42E01E',
+          'video/mp4',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm'
+        ];
+        for (const t of candidates) {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return '';
+      }
+
+      async function buildPipMp4() {
+        if (pipBuilding) return;
+        if (!pipCanvas.captureStream || typeof MediaRecorder === 'undefined') {
+          showNotice('المتصفح لا يدعم إنشاء فيديو عائم (MediaRecorder). افتح الرابط من Safari على iOS أحدث.', 'error');
+          return;
+        }
+
+        pausePlay();
+        hideNotice();
+
+        // Prepare canvas text metrics at start
+        scrollY = 0;
+        pipCachedKey = '';
+        drawPipCanvas();
+
+        const pxPerSec = Math.max(8, settings.speed * 23);
+        const totalDistance = Math.max(pipLineHeight * 2, pipWrappedLines.length * pipLineHeight + 160);
+        const estimatedSec = Math.min(300, totalDistance / pxPerSec); // cap at 5 min for safety
+
+        const mimeType = pickPipMimeType();
+        let stream;
+        let recorder;
         try {
-          drawPipCanvas();
-          if (!pipCanvas.captureStream) {
-            showNotice('المتصفح الحالي مش بيدعم تحويل النص لنافذة عائمة (PiP). افتحه من Safari على الآيفون عبر رابط HTTPS.', 'warning');
+          stream = pipCanvas.captureStream(24);
+          const opts = { videoBitsPerSecond: 2_500_000 };
+          if (mimeType) opts.mimeType = mimeType;
+          recorder = new MediaRecorder(stream, opts);
+        } catch (err) {
+          try {
+            recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          } catch (err2) {
+            showNotice(`تعذّر تجهيز الفيديو العائم (${err2.name || 'Error'}).`, 'error');
             return;
           }
-          const stream = pipCanvas.captureStream(30);
-          pipVideo.srcObject = stream;
-          pipStreamActive = true;
-          await pipVideo.play();
+        }
 
-          if (document.pictureInPictureElement) {
-            await document.exitPictureInPicture();
+        const chunks = [];
+        pipMediaRecorder = recorder;
+        pipBuilding = true;
+        pipCancelRequested = false;
+        btnBuildPipMp4.disabled = true;
+        buildPipLabel.textContent = 'جاري التجهيز...';
+        pipBuildProgressWrap.classList.remove('hidden');
+        pipBuildBar.style.width = '2%';
+        pipBuildStatus.textContent = `جاري تجهيز فيديو النافذة العائمة (حوالي ${Math.max(1, Math.round(estimatedSec))} ث)...`;
+        pipStaleNotice.classList.add('hidden');
+        showPipCanvasPreview();
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        const finishPromise = new Promise((resolve) => {
+          recorder.onstop = () => resolve();
+        });
+
+        recorder.start(250);
+        const startedAt = performance.now();
+        let lastT = startedAt;
+
+        const stepFrame = (now) => {
+          if (pipCancelRequested || !pipBuilding) {
+            if (recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (_) {}
+            }
+            return;
           }
+          const dt = Math.min(0.1, (now - lastT) / 1000);
+          lastT = now;
+          scrollY += pxPerSec * dt;
+          drawPipCanvas();
+
+          const elapsedSec = (now - startedAt) / 1000;
+          const pct = Math.min(99, Math.round((scrollY / totalDistance) * 100));
+          const remSec = Math.max(0, Math.ceil(estimatedSec - elapsedSec));
+          pipBuildBar.style.width = pct + '%';
+          pipBuildStatus.textContent = `جاري تجهيز فيديو النافذة العائمة... ${pct}% • متبقي ${remSec} ث`;
+
+          if (scrollY >= totalDistance || elapsedSec >= 300) {
+            if (recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (_) {}
+            }
+            return;
+          }
+          requestAnimationFrame(stepFrame);
+        };
+        requestAnimationFrame(stepFrame);
+
+        await finishPromise;
+
+        // Clean up stream tracks
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+        pipBuilding = false;
+        pipMediaRecorder = null;
+        btnBuildPipMp4.disabled = false;
+        buildPipLabel.textContent = 'إعادة تجهيز الفيديو';
+        pipBuildProgressWrap.classList.add('hidden');
+
+        if (pipCancelRequested || chunks.length === 0) {
+          scrollY = 0;
+          drawPipCanvas();
+          showNotice('تم إلغاء تجهيز الفيديو العائم.', 'warning');
+          return;
+        }
+
+        if (pipBlobUrl) {
+          try { URL.revokeObjectURL(pipBlobUrl); } catch (_) {}
+        }
+
+        const blobType = recorder.mimeType || 'video/mp4';
+        const blob = new Blob(chunks, { type: blobType });
+        const ext = blobType.includes('mp4') ? 'mp4' : 'webm';
+        pipBlobUrl = URL.createObjectURL(blob);
+        pipBuiltKey = getPipConfigKey();
+
+        pipVideo.srcObject = null;
+        pipVideo.src = pipBlobUrl;
+        pipVideo.loop = false;
+        pipVideo.load();
+
+        pipCanvas.classList.add('hidden');
+        pipVideo.classList.remove('hidden');
+        pipReadyActions.classList.remove('hidden');
+        pipDownloadLink.href = pipBlobUrl;
+        pipDownloadLink.download = `teleprompter-floating.${ext}`;
+        const mb = (blob.size / (1024 * 1024)).toFixed(1);
+        pipReadyMeta.textContent = `جاهز (${mb} MB • .${ext}) — اضغط «افتح النافذة العائمة» أو أيقونة ⧉ جوه الفيديو!`;
+        pipStaleNotice.classList.add('hidden');
+
+        showNotice('الفيديو العائم جاهز! اضغط زر «افتح النافذة العائمة» دلوقتي (أو شغّل الفيديو واضغط أيقونة PiP جواه)، وبعدين افتح كاميرا الآيفون.', 'success');
+      }
+
+      function launchPiP() {
+        // Always ensure user is viewing PiP tab when clicking shortcut
+        if (settings.mode !== 'pip') {
+          settings.mode = 'pip';
+          saveSettings();
+          applySettingsToUI();
+        }
+
+        // If real MP4 is not built yet, build it automatically (fixes iOS Safari srcObject PiP restriction!)
+        if (!pipBlobUrl) {
+          showNotice('على الآيفون بنجهّز النص كفيديو MP4 حقيقي عشان Safari يقبله في النافذة العائمة — ثواني ويجهز!', 'warning');
+          buildPipMp4();
+          return;
+        }
+
+        // Keep synchronous user gesture — NO await before webkitSetPresentationMode!
+        try {
+          pipCanvas.classList.add('hidden');
+          pipVideo.classList.remove('hidden');
+          const p = pipVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
 
           if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+            if (pipVideo.webkitSupportsPresentationMode && !pipVideo.webkitSupportsPresentationMode('picture-in-picture')) {
+              showNotice('اضغط زر التشغيل ▶ جوه الفيديو تحت الأول، وبعدين اضغط أيقونة «صورة داخل صورة» من مشغّل الفيديو نفسه.', 'warning');
+              return;
+            }
             pipVideo.webkitSetPresentationMode('picture-in-picture');
-            showNotice('النافذة العائمة اتفتحت! افتح كاميرا الآيفون أو تيك توك دلوقتي واسحبها فوق عند العدسة.', 'success');
+            showNotice('النافذة العائمة اتفتحت! اطلع من Safari وافتح كاميرا الآيفون الأصلية 4K واسحب النافذة تحت العدسة.', 'success');
           } else if (typeof pipVideo.requestPictureInPicture === 'function') {
-            await pipVideo.requestPictureInPicture();
-            showNotice('النافذة العائمة اتفتحت! تقدر تحركها قريب من العدسة أثناء التسجيل.', 'success');
+            pipVideo.requestPictureInPicture()
+              .then(() => {
+                showNotice('النافذة العائمة اتفتحت! تقدر تحركها قريب من العدسة أثناء التسجيل.', 'success');
+              })
+              .catch((err) => {
+                showNotice(`اضغط تشغيل ▶ جوه الفيديو تحت وبعدين أيقونة PiP من مشغّل الفيديو (${err.name || 'PiP'}).`, 'warning');
+              });
           } else {
-            showNotice('خاصية PiP مش متاحة في نافذة المعاينة دي. حمّل الملف وافتحه من Safari على الآيفون.', 'warning');
+            showNotice('اضغط تشغيل ▶ جوه الفيديو تحت وبعدين اضغط أيقونة «صورة داخل صورة» من شريط الفيديو.', 'warning');
           }
-
-          if (!isPlaying) startPlayImmediate();
         } catch (err) {
-          showNotice('تعذّر فتح النافذة العائمة هنا (ممكن بسبب قيود المعاينة أو المتصفح). جرّبها في Safari على الآيفون.', 'warning');
+          showNotice(`تعذّر الفتح المباشر (${err.name || 'Error'}). اضغط تشغيل ▶ جوه الفيديو تحت ثم أيقونة PiP (⧉) من مشغّل الفيديو نفسه.`, 'warning');
         }
       }
 
@@ -1306,7 +1553,9 @@
         pipStreamActive = false;
       });
       pipVideo.addEventListener('webkitpresentationmodechanged', () => {
-        if (pipVideo.webkitPresentationMode !== 'picture-in-picture') {
+        if (pipVideo.webkitPresentationMode === 'picture-in-picture') {
+          pipStreamActive = true;
+        } else {
           pipStreamActive = false;
         }
       });
@@ -1740,12 +1989,22 @@
       });
 
       btnPlay.addEventListener('click', togglePlay);
-      pipPlayBtn.addEventListener('click', togglePlay);
+      pipPlayBtn.addEventListener('click', () => {
+        showPipCanvasPreview();
+        togglePlay();
+      });
       btnReset.addEventListener('click', resetScroll);
       btnCameraToggle.addEventListener('click', toggleCamera);
       btnFlipCamera.addEventListener('click', flipCamera);
       btnRecord.addEventListener('click', toggleRecording);
       btnQuickPip.addEventListener('click', launchPiP);
+      btnBuildPipMp4.addEventListener('click', buildPipMp4);
+      btnCancelPipBuild.addEventListener('click', cancelPipBuild);
+      btnPipBackCanvas.addEventListener('click', () => {
+        showPipCanvasPreview();
+        scrollY = 0;
+        drawPipCanvas();
+      });
       btnLaunchPip.addEventListener('click', launchPiP);
       btnFullscreen.addEventListener('click', toggleFullscreen);
       btnCamFit.addEventListener('click', toggleCamFit);
@@ -1770,11 +2029,13 @@
         settings.speed = Math.max(0.4, Number((settings.speed - 0.3).toFixed(1)));
         saveSettings();
         applySettingsToUI();
+        markPipStaleIfNeeded();
       });
       btnQuickFaster.addEventListener('click', () => {
         settings.speed = Math.min(7.0, Number((settings.speed + 0.3).toFixed(1)));
         saveSettings();
         applySettingsToUI();
+        markPipStaleIfNeeded();
       });
 
       // Script CRUD
@@ -1782,6 +2043,7 @@
         activeScriptId = scriptSelect.value;
         scrollY = 0;
         syncScriptToUI();
+        markPipStaleIfNeeded();
       });
 
       scriptInput.addEventListener('input', () => {
@@ -1792,6 +2054,7 @@
         saveScripts();
         updateStats();
         recalcMetrics();
+        markPipStaleIfNeeded();
         if (settings.mode === 'pip' || pipStreamActive) drawPipCanvas();
       });
 
@@ -1804,6 +2067,7 @@
         saveScripts();
         renderScriptSelect();
         syncScriptToUI();
+        markPipStaleIfNeeded();
         scriptInput.focus();
       });
 
@@ -1822,6 +2086,7 @@
           getActiveScript().body = '';
           saveScripts();
           syncScriptToUI();
+          markPipStaleIfNeeded();
           return;
         }
         scripts = scripts.filter((s) => s.id !== activeScriptId);
@@ -1830,6 +2095,7 @@
         saveScripts();
         renderScriptSelect();
         syncScriptToUI();
+        markPipStaleIfNeeded();
       });
 
       // Sliders & toggles
@@ -1838,6 +2104,7 @@
           settings[key] = parse(el.value);
           saveSettings();
           applySettingsToUI();
+          markPipStaleIfNeeded();
         });
       };
       bindSlider(ctrlSpeed, 'speed', parseFloat);
@@ -1854,6 +2121,7 @@
           if (key === 'muteAudio' && mediaStream) {
             mediaStream.getAudioTracks().forEach((t) => { t.enabled = !settings.muteAudio; });
           }
+          markPipStaleIfNeeded();
           if (settings.mode === 'pip' || pipStreamActive) drawPipCanvas();
         });
       };
@@ -1868,6 +2136,7 @@
         settings = { ...DEFAULT_SETTINGS, mode: settings.mode };
         saveSettings();
         applySettingsToUI();
+        markPipStaleIfNeeded();
       });
 
       // Keyboard shortcuts (desktop convenience)
