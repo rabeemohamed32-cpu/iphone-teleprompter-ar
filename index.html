@@ -106,6 +106,38 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    /* True full-screen camera viewfinder on iPhone */
+    .studio-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      z-index: 60 !important;
+    }
+
+    .studio-fullscreen #studio-top-bar {
+      top: calc(env(safe-area-inset-top) + 10px);
+    }
+
+    .studio-fullscreen #lens-guide {
+      top: calc(env(safe-area-inset-top) + 10px);
+    }
+
+    .studio-fullscreen #prompter-box {
+      top: calc(env(safe-area-inset-top) + 46px);
+    }
+
+    .studio-fullscreen #studio-bottom-bar {
+      bottom: calc(env(safe-area-inset-bottom) + 16px);
+    }
+
+    .prompter-text-shadow {
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72), 0 0 18px rgba(0, 0, 0, 0.35);
+    }
   </style>
   <style>
     :root {
@@ -204,7 +236,7 @@
 
       <!-- Camera & Read Mode Stage -->
       <section id="stage-section" class="space-y-2.5">
-        <div id="studio-monitor" class="studio-monitor rounded-2xl border border-[var(--border)] w-full h-[460px] sm:h-[520px] shadow-sm">
+        <div id="studio-monitor" class="studio-monitor rounded-2xl border border-[var(--border)] w-full h-[64svh] min-h-[460px] sm:h-[560px] shadow-sm">
 
           <!-- Live Camera Feed -->
           <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
@@ -219,21 +251,53 @@
                 </svg>
               </div>
               <p class="text-xs text-white/70 leading-relaxed" id="placeholder-caption">
-                اضغط <strong class="text-white">تشغيل الكاميرا</strong> لفتح كاميرا الآيفون، أو جرّب التمرير فورًا على الخلفية الداكنة.
+                اضغط <strong class="text-white">تشغيل الكاميرا</strong> لفتح الكاميرا بأعلى جودة متاحة (لحد 4K)، أو جرّب التمرير فورًا على الخلفية الداكنة.
               </p>
             </div>
           </div>
 
           <!-- Top iPhone Dynamic Island / Camera Lens Guide -->
-          <div id="lens-guide" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 border border-white/15 backdrop-blur-md pointer-events-none transition-opacity">
+          <div id="lens-guide" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md pointer-events-none transition-opacity">
             <span class="w-2 h-2 rounded-full bg-sky-400/90 shadow-sm"></span>
             <span class="text-xs font-medium text-white/90 whitespace-nowrap">العدسة هنا ↑</span>
           </div>
 
-          <!-- Recording Status Pill -->
-          <div id="rec-badge" class="hidden absolute top-2.5 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-red-500/40 backdrop-blur-md">
-            <span class="w-2 h-2 rounded-full bg-red-500 rec-dot"></span>
-            <span id="rec-timer" class="text-xs font-mono font-semibold text-white tabular-nums">00:00</span>
+          <!-- Top Action Corner Bar: Resolution Badge, Fullscreen, Fit -->
+          <div id="studio-top-bar" class="absolute top-2.5 left-2.5 right-2.5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <button id="btn-fullscreen" type="button" title="ملء الشاشة"
+                class="h-7 px-2.5 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md inline-flex items-center gap-1 text-xs font-semibold transition active:scale-95">
+                <svg id="fs-expand-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"/>
+                  <polyline points="9 21 3 21 3 15"/>
+                  <line x1="21" y1="3" x2="14" y2="10"/>
+                  <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <svg id="fs-close-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+                <span id="fs-label" class="hidden sm:inline">كامل</span>
+              </button>
+
+              <!-- Recording Status Pill -->
+              <div id="rec-badge" class="hidden flex items-center gap-1.5 px-2.5 h-7 rounded-full bg-black/75 border border-red-500/40 backdrop-blur-md">
+                <span class="w-2 h-2 rounded-full bg-red-500 rec-dot"></span>
+                <span id="rec-timer" class="text-xs font-mono font-semibold text-white tabular-nums">00:00</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+              <button id="btn-cam-fit" type="button" title="تبديل بين إطار كامل بدون قص أو ملء الشاشة"
+                class="camera-only hidden h-7 px-2.5 rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/15 backdrop-blur-md text-xs font-semibold transition active:scale-95 whitespace-nowrap">
+                ملء
+              </button>
+
+              <button id="res-badge" type="button" title="اضغط للتبديل بين 4K و 1080p"
+                class="camera-only h-7 px-2.5 rounded-full bg-black/65 hover:bg-black/80 text-sky-300 border border-sky-400/35 backdrop-blur-md text-xs font-mono font-bold tabular-nums transition active:scale-95 whitespace-nowrap">
+                4K
+              </button>
+            </div>
           </div>
 
           <!-- Progress Bar -->
@@ -244,7 +308,7 @@
           <!-- Adjustable Teleprompter Overlay Box (hugs right below the lens!) -->
           <div id="prompter-box"
             class="absolute top-11 left-1/2 -translate-x-1/2 z-20 rounded-2xl overflow-hidden transition-[width,height] duration-150 cursor-grab active:cursor-grabbing"
-            style="width: 82%; height: 52%; background-color: rgba(10, 12, 16, 0.72);">
+            style="width: 82%; height: 48%; background-color: rgba(10, 12, 16, 0.48);">
 
             <!-- Highlighted Reading Guide Band -->
             <div id="reading-band"
@@ -258,7 +322,7 @@
             <div id="mirror-wrapper" class="w-full h-full prompter-mask relative overflow-hidden">
               <div id="scroll-track" class="prompter-scroll-track px-4 sm:px-6 text-center">
                 <div id="top-spacer" style="height: 110px;"></div>
-                <div id="prompter-text" class="font-semibold tracking-normal leading-[1.7] whitespace-pre-wrap break-words text-white" style="font-size: 28px;"></div>
+                <div id="prompter-text" class="font-semibold tracking-normal leading-[1.7] whitespace-pre-wrap break-words text-white prompter-text-shadow" style="font-size: 28px;"></div>
                 <div id="bottom-spacer" style="height: 220px;"></div>
               </div>
             </div>
@@ -275,7 +339,7 @@
           </div>
 
           <!-- Bottom Studio Transport Bar -->
-          <div class="absolute bottom-3 left-3 right-3 z-30 flex items-center justify-between gap-2">
+          <div id="studio-bottom-bar" class="absolute bottom-3 left-3 right-3 z-30 flex items-center justify-between gap-2">
             <!-- Left cluster: Reset + Camera controls -->
             <div class="flex items-center gap-1.5">
               <button id="btn-reset" type="button" title="إرجاع النص للبداية"
@@ -488,18 +552,39 @@
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
                 <label for="ctrl-opacity" class="font-medium text-[var(--muted-foreground)]">شفافية الخلفية</label>
-                <span id="val-opacity" class="font-mono font-semibold tabular-nums">72%</span>
+                <span id="val-opacity" class="font-mono font-semibold tabular-nums">48%</span>
               </div>
-              <input id="ctrl-opacity" type="range" min="0" max="95" step="5" value="72" class="w-full accent-[var(--primary)]" />
+              <input id="ctrl-opacity" type="range" min="0" max="95" step="5" value="48" class="w-full accent-[var(--primary)]" />
             </div>
 
             <!-- Height -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
                 <label for="ctrl-height" class="font-medium text-[var(--muted-foreground)]">ارتفاع مربع النص</label>
-                <span id="val-height" class="font-mono font-semibold tabular-nums">52%</span>
+                <span id="val-height" class="font-mono font-semibold tabular-nums">48%</span>
               </div>
-              <input id="ctrl-height" type="range" min="25" max="80" step="1" value="52" class="w-full accent-[var(--primary)]" />
+              <input id="ctrl-height" type="range" min="25" max="80" step="1" value="48" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <!-- Camera Quality & FPS -->
+            <div class="pt-2 border-t border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <label for="ctrl-quality" class="font-medium text-[var(--muted-foreground)] whitespace-nowrap">جودة الكاميرا</label>
+                <div class="flex items-center gap-1.5">
+                  <select id="ctrl-quality"
+                    class="rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                    <option value="4k">4K (3840×2160)</option>
+                    <option value="1080p">1080p Full HD</option>
+                    <option value="max">أعلى جودة للعدسة</option>
+                  </select>
+                  <select id="ctrl-fps"
+                    class="rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2 py-1 text-xs font-mono font-semibold outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                    <option value="30">30fps</option>
+                    <option value="60">60fps</option>
+                  </select>
+                </div>
+              </div>
+              <p id="cam-actual-info" class="text-xs text-[var(--muted-foreground)] hidden"></p>
             </div>
           </div>
 
@@ -593,15 +678,18 @@
         speed: 2.2,
         fontSize: 28,
         widthPct: 82,
-        opacityPct: 72,
-        heightPct: 52,
+        opacityPct: 48,
+        heightPct: 48,
         countdown: true,
         showBand: true,
         mirror: false,
         showLens: true,
         muteAudio: false,
         lightPrompter: false,
-        mode: 'camera'
+        mode: 'camera',
+        camQuality: '4k',
+        camFps: 30,
+        camFit: 'cover'
       };
 
       // State
@@ -619,6 +707,8 @@
       // Camera & Recording state
       let mediaStream = null;
       let facingMode = 'user';
+      let isFullscreen = false;
+      let activeVideoTrackSettings = null;
       let mediaRecorder = null;
       let recordedChunks = [];
       let isRecording = false;
@@ -643,6 +733,16 @@
       const recBadge = $('rec-badge');
       const recTimer = $('rec-timer');
       const progressBar = $('progress-bar');
+
+      const btnFullscreen = $('btn-fullscreen');
+      const fsExpandIcon = $('fs-expand-icon');
+      const fsCloseIcon = $('fs-close-icon');
+      const fsLabel = $('fs-label');
+      const btnCamFit = $('btn-cam-fit');
+      const resBadge = $('res-badge');
+      const ctrlQuality = $('ctrl-quality');
+      const ctrlFps = $('ctrl-fps');
+      const camActualInfo = $('cam-actual-info');
 
       const prompterBox = $('prompter-box');
       const readingBand = $('reading-band');
@@ -852,6 +952,18 @@
         togMute.checked = settings.muteAudio;
         togLightText.checked = settings.lightPrompter;
 
+        ctrlQuality.value = settings.camQuality || '4k';
+        ctrlFps.value = String(settings.camFps || 30);
+
+        const isContain = settings.camFit === 'contain';
+        cameraVideo.classList.toggle('object-contain', isContain);
+        cameraVideo.classList.toggle('object-cover', !isContain);
+        btnCamFit.textContent = isContain ? 'إطار كامل' : 'ملء';
+
+        if (!mediaStream) {
+          resBadge.textContent = settings.camQuality === '1080p' ? '1080p' : '4K';
+        }
+
         prompterText.style.fontSize = settings.fontSize + 'px';
         prompterBox.style.width = settings.widthPct + '%';
 
@@ -861,12 +973,12 @@
         const alpha = (settings.opacityPct / 100).toFixed(2);
         if (settings.lightPrompter) {
           prompterBox.style.backgroundColor = `rgba(255, 255, 255, ${isReadMode ? 1 : alpha})`;
-          prompterText.classList.remove('text-white');
+          prompterText.classList.remove('text-white', 'prompter-text-shadow');
           prompterText.classList.add('text-neutral-900');
           studioMonitor.classList.toggle('studio-monitor-light-bg', isReadMode);
         } else {
           prompterBox.style.backgroundColor = `rgba(10, 12, 16, ${isReadMode ? 0.96 : alpha})`;
-          prompterText.classList.add('text-white');
+          prompterText.classList.add('text-white', 'prompter-text-shadow');
           prompterText.classList.remove('text-neutral-900');
           studioMonitor.classList.remove('studio-monitor-light-bg');
         }
@@ -887,6 +999,7 @@
         });
 
         if (settings.mode === 'pip') {
+          if (isFullscreen) toggleFullscreen();
           stageSection.classList.add('hidden');
           pipSection.classList.remove('hidden');
           pipCachedKey = '';
@@ -900,7 +1013,7 @@
           if (settings.mode === 'read') {
             el.classList.add('hidden');
           } else {
-            if (el === btnFlipCamera) {
+            if (el === btnFlipCamera || el === btnCamFit) {
               el.classList.toggle('hidden', !mediaStream);
             } else {
               el.classList.remove('hidden');
@@ -1198,31 +1311,126 @@
         }
       });
 
-      // Camera API
+      // Camera API (True 4K sensor negotiation + high-bitrate recording)
+      function formatResolutionLabel(w, h, fps) {
+        const longEdge = Math.max(w || 0, h || 0);
+        const shortEdge = Math.min(w || 0, h || 0);
+        let tier = '';
+        if (longEdge >= 3800 || shortEdge >= 2100) tier = '4K';
+        else if (longEdge >= 2500 || shortEdge >= 1400) tier = '2K';
+        else if (longEdge >= 1880 || shortEdge >= 1050) tier = '1080p';
+        else if (longEdge >= 1200 || shortEdge >= 700) tier = '720p';
+        else if (w && h) tier = `${w}×${h}`;
+        else tier = settings.camQuality === '1080p' ? '1080p' : '4K';
+        return fps ? `${tier} • ${Math.round(fps)}fps` : tier;
+      }
+
+      function updateCameraResolutionUI() {
+        if (!mediaStream) return;
+        const vTrack = mediaStream.getVideoTracks()[0];
+        if (!vTrack) return;
+        const s = vTrack.getSettings ? vTrack.getSettings() : {};
+        const vw = cameraVideo.videoWidth || s.width || 0;
+        const vh = cameraVideo.videoHeight || s.height || 0;
+        const fps = s.frameRate || 0;
+        activeVideoTrackSettings = { width: vw, height: vh, frameRate: fps };
+
+        resBadge.textContent = formatResolutionLabel(vw, vh, fps);
+
+        if (vw && vh) {
+          camActualInfo.textContent = `الدقة الفعلية من المتصفح الآن: ${vw}×${vh}${fps ? ` — ${Math.round(fps)} إطار/ث` : ''}`;
+          camActualInfo.classList.remove('hidden');
+
+          const maxEdge = Math.max(vw, vh);
+          if ((settings.camQuality === '4k' || settings.camQuality === 'max') && maxEdge < 3000) {
+            showNotice(`المتصفح شغّل العدسة دي على ${vw}×${vh} كحد أقصى. لجودة 4K HDR الأصلية 100% افتح التطبيق من Safari واستخدم وضع «نافذة عائمة» فوق تطبيق الكاميرا الأصلي.`, 'warning');
+          }
+        }
+      }
+
+      function buildVideoConstraints(quality, fps) {
+        const base = {
+          facingMode: { ideal: facingMode },
+          frameRate: { ideal: fps, max: 60 }
+        };
+        if (quality === '1080p') {
+          return { ...base, width: { ideal: 1920 }, height: { ideal: 1080 } };
+        }
+        if (quality === 'max') {
+          return { ...base, width: { ideal: 4096 }, height: { ideal: 2160 } };
+        }
+        // True 4K sensor readout uses landscape coordinates on iOS WebKit
+        return { ...base, width: { ideal: 3840 }, height: { ideal: 2160 } };
+      }
+
+      async function tryGetCameraStream(videoConstraints) {
+        return navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: !settings.muteAudio ? {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          } : false
+        });
+      }
+
       async function startCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showNotice('الكاميرا مش متاحة في نافذة المعاينة دي أو المتصفح لا يدعمها. حمّل الملف وافتحه من Safari على الآيفون عبر HTTPS.', 'warning');
+          showNotice('الكاميرا مش متاحة في نافذة المعاينة دي أو المتصفح لا يدعمها. افتح الرابط من Safari أو Chrome على الآيفون عبر HTTPS.', 'warning');
           return false;
         }
         try {
           stopCamera();
-          const constraints = {
-            video: {
-              facingMode: { ideal: facingMode },
-              width: { ideal: 1080 },
-              height: { ideal: 1920 }
-            },
-            audio: !settings.muteAudio
-          };
-          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          hideNotice();
+
+          const quality = settings.camQuality || '4k';
+          const fps = Number(settings.camFps || 30);
+
+          try {
+            mediaStream = await tryGetCameraStream(buildVideoConstraints(quality, fps));
+          } catch (_) {
+            try {
+              mediaStream = await tryGetCameraStream({
+                facingMode: { ideal: facingMode },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+              });
+            } catch (__) {
+              mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: facingMode } },
+                audio: !settings.muteAudio
+              });
+            }
+          }
+
+          // Force max hardware resolution if browser opened lower than lens capability
+          const vTrack = mediaStream.getVideoTracks()[0];
+          if (vTrack && typeof vTrack.getCapabilities === 'function' && typeof vTrack.applyConstraints === 'function') {
+            try {
+              const caps = vTrack.getCapabilities();
+              const cur = vTrack.getSettings ? vTrack.getSettings() : {};
+              const want4k = quality === '4k' || quality === 'max';
+              if (want4k && caps.width && caps.width.max > (cur.width || 0)) {
+                const targetW = quality === 'max' ? caps.width.max : Math.min(caps.width.max, 3840);
+                const targetH = caps.height ? (quality === 'max' ? caps.height.max : Math.min(caps.height.max, 2160)) : undefined;
+                const adv = { width: { ideal: targetW }, frameRate: { ideal: caps.frameRate ? Math.min(caps.frameRate.max, fps) : fps } };
+                if (targetH) adv.height = { ideal: targetH };
+                await vTrack.applyConstraints(adv);
+              }
+            } catch (_) {}
+          }
+
           cameraVideo.srcObject = mediaStream;
           cameraVideo.classList.remove('hidden');
           // Mirror preview smoothly when using front camera
           cameraVideo.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'none';
           cameraPlaceholder.classList.add('hidden');
           btnFlipCamera.classList.remove('hidden');
+          btnCamFit.classList.remove('hidden');
           cameraToggleLabel.textContent = 'إيقاف الكاميرا';
-          hideNotice();
+
+          cameraVideo.onloadedmetadata = () => updateCameraResolutionUI();
+          setTimeout(updateCameraResolutionUI, 250);
           return true;
         } catch (err) {
           showNotice('مقدرناش نوصل للكاميرا — تأكد من السماح بصلاحية الكاميرا في المتصفح (وفي الآيفون لازم رابط HTTPS).', 'error');
@@ -1236,11 +1444,38 @@
           mediaStream.getTracks().forEach((t) => t.stop());
           mediaStream = null;
         }
+        activeVideoTrackSettings = null;
         cameraVideo.srcObject = null;
         cameraVideo.classList.add('hidden');
         if (settings.mode !== 'read') cameraPlaceholder.classList.remove('hidden');
         btnFlipCamera.classList.add('hidden');
+        btnCamFit.classList.add('hidden');
+        camActualInfo.classList.add('hidden');
+        resBadge.textContent = settings.camQuality === '1080p' ? '1080p' : '4K';
         cameraToggleLabel.textContent = 'تشغيل الكاميرا';
+      }
+
+      function toggleFullscreen() {
+        isFullscreen = !isFullscreen;
+        studioMonitor.classList.toggle('studio-fullscreen', isFullscreen);
+        document.body.style.overflow = isFullscreen ? 'hidden' : '';
+        fsExpandIcon.classList.toggle('hidden', isFullscreen);
+        fsCloseIcon.classList.toggle('hidden', !isFullscreen);
+        fsLabel.textContent = isFullscreen ? 'إغلاق' : 'كامل';
+        requestAnimationFrame(recalcMetrics);
+      }
+
+      function toggleCamFit() {
+        settings.camFit = settings.camFit === 'contain' ? 'cover' : 'contain';
+        saveSettings();
+        applySettingsToUI();
+      }
+
+      async function quickCycleQuality() {
+        settings.camQuality = settings.camQuality === '4k' ? '1080p' : '4k';
+        saveSettings();
+        applySettingsToUI();
+        if (mediaStream) await startCamera();
       }
 
       async function toggleCamera() {
@@ -1259,6 +1494,8 @@
       function pickSupportedMimeType() {
         if (typeof MediaRecorder === 'undefined') return '';
         const candidates = [
+          'video/mp4;codecs=hvc1',
+          'video/mp4;codecs=avc1.640033,mp4a.40.2',
           'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
           'video/mp4',
           'video/webm;codecs=vp9,opus',
@@ -1269,6 +1506,16 @@
           if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) return type;
         }
         return '';
+      }
+
+      function getTargetVideoBitrate() {
+        const vw = activeVideoTrackSettings?.width || cameraVideo.videoWidth || 0;
+        const vh = activeVideoTrackSettings?.height || cameraVideo.videoHeight || 0;
+        const maxEdge = Math.max(vw, vh);
+        if (maxEdge >= 3800) return 25_000_000; // 25 Mbps for sharp 4K
+        if (maxEdge >= 2500) return 16_000_000; // 16 Mbps for 2K
+        if (maxEdge >= 1800) return 10_000_000; // 10 Mbps for 1080p
+        return 6_000_000;
       }
 
       async function toggleRecording() {
@@ -1288,11 +1535,21 @@
         const startActualRec = () => {
           recordedChunks = [];
           const mimeType = pickSupportedMimeType();
+          const videoBitsPerSecond = getTargetVideoBitrate();
+          const options = {
+            videoBitsPerSecond,
+            audioBitsPerSecond: 192_000
+          };
+          if (mimeType) options.mimeType = mimeType;
           try {
-            mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+            mediaRecorder = new MediaRecorder(mediaStream, options);
           } catch (_) {
-            showNotice('تعذّر بدء تسجيل الفيديو في هذا المتصفح. جرّب النافذة العائمة فوق تطبيق الكاميرا.', 'error');
-            return;
+            try {
+              mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
+            } catch (__) {
+              showNotice('تعذّر بدء تسجيل الفيديو في هذا المتصفح. جرّب النافذة العائمة فوق تطبيق الكاميرا.', 'error');
+              return;
+            }
           }
 
           mediaRecorder.ondataavailable = (e) => {
@@ -1365,7 +1622,7 @@
           video.src = take.url;
           video.controls = true;
           video.playsInline = true;
-          video.className = 'w-full aspect-video bg-black object-cover';
+          video.className = 'w-full max-h-80 bg-black object-contain';
 
           const meta = document.createElement('div');
           meta.className = 'p-2.5 flex items-center justify-between gap-2 text-xs';
@@ -1490,6 +1747,21 @@
       btnRecord.addEventListener('click', toggleRecording);
       btnQuickPip.addEventListener('click', launchPiP);
       btnLaunchPip.addEventListener('click', launchPiP);
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      btnCamFit.addEventListener('click', toggleCamFit);
+      resBadge.addEventListener('click', quickCycleQuality);
+      ctrlQuality.addEventListener('change', async () => {
+        settings.camQuality = ctrlQuality.value;
+        saveSettings();
+        applySettingsToUI();
+        if (mediaStream) await startCamera();
+      });
+      ctrlFps.addEventListener('change', async () => {
+        settings.camFps = parseInt(ctrlFps.value, 10) || 30;
+        saveSettings();
+        applySettingsToUI();
+        if (mediaStream) await startCamera();
+      });
       statusDismiss.addEventListener('click', hideNotice);
       $('btn-export-html').addEventListener('click', exportStandaloneHtml);
       $('btn-export-html-2').addEventListener('click', exportStandaloneHtml);
